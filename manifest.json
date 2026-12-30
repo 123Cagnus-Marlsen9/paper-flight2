@@ -1,0 +1,15 @@
+{
+  "name": "Paper Flight",
+  "short_name": "Paper Flight",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#168fe8",
+  "theme_color": "#0878df",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

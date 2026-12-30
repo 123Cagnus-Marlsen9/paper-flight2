@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0878df">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Paper Flight</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#168fe8,#b5eaff);font-family:system-ui,sans-serif;color:#07315d;overflow:hidden;touch-action:manipulation}
+main{height:100dvh;display:flex;align-items:center;justify-content:center;padding:12px}
+#game{width:min(100%,900px);height:min(94dvh,650px);position:relative;border:5px solid #fff;border-radius:25px;overflow:hidden;box-shadow:0 12px 40px #07538a55;background:linear-gradient(#51c7ff 0%,#d8f6ff 68%,#76d56a 68%)}
+canvas{width:100%;height:100%;display:block}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#d8f5ff66}
+h1{font-size:clamp(40px,8vw,72px);line-height:1;margin:0 0 10px;color:#0752a1;text-shadow:3px 4px #fff;font-weight:1000}
+p{font-size:clamp(16px,3vw,22px);margin:8px 0 24px;font-weight:700}
+button{border:3px solid #9a5a00;background:linear-gradient(#ffe34d,#ffad00);border-radius:18px;padding:13px 38px;font-size:26px;font-weight:900;color:#713900;box-shadow:0 5px 0 #a65c00;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #a65c00}
+#hud{position:absolute;top:12px;left:16px;right:16px;display:flex;justify-content:space-between;font-weight:900;font-size:20px;text-shadow:0 1px white;pointer-events:none}
+#hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-weight:800;color:#0752a1;text-shadow:0 1px white;pointer-events:none}
+.hidden{display:none}
+</style></head>
+<body><main><section id="game">
+<canvas id="c"></canvas>
+<div id="hud"><span id="score">⭐ 0</span><span id="best">BEST 0</span></div>
+<div id="hint">Tap anywhere to glide upward</div>
+<div class="panel" id="start"><h1>PAPER<br>FLIGHT</h1><p>Fold • Launch • Fly<br>Collect stars and dodge the clouds!</p><button id="play">PLAY</button></div>
+<div class="panel hidden" id="over"><h1>GOOD FLIGHT!</h1><p id="result">You collected 0 stars.</p><button id="again">FLY AGAIN</button></div>
+</section></main>
+<script>
+const canvas=document.querySelector('#c'),ctx=canvas.getContext('2d'),game=document.querySelector('#game');
+const start=document.querySelector('#start'),over=document.querySelector('#over');
+let w=900,h=650,plane,obstacles,stars,score,running=false,frame=0,best=0;
+try{best=+(localStorage.pfBest||0)}catch(e){}
+document.querySelector('#best').textContent='BEST '+best;
+function resize(){const r=game.getBoundingClientRect();canvas.width=w=Math.floor(r.width*devicePixelRatio);canvas.height=h=Math.floor(r.height*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);w=r.width;h=r.height}
+new ResizeObserver(resize).observe(game);resize();
+function reset(){plane={x:w*.22,y:h*.48,vy:0};obstacles=[];stars=[];score=0;frame=0;document.querySelector('#score').textContent='⭐ 0'}
+function launch(){reset();running=true;start.classList.add('hidden');over.classList.add('hidden')}
+function flap(){if(running)plane.vy=-5.7}
+document.querySelector('#play').onclick=launch;document.querySelector('#again').onclick=launch;
+game.addEventListener('pointerdown',e=>{if(running&&e.target.tagName!=='BUTTON')flap()});
+function cloud(x,y,s=1){ctx.fillStyle='white';ctx.beginPath();ctx.arc(x,y,22*s,0,Math.PI*2);ctx.arc(x+25*s,y-12*s,28*s,0,Math.PI*2);ctx.arc(x+53*s,y,20*s,0,Math.PI*2);ctx.fill()}
+function drawPlane(x,y){ctx.save();ctx.translate(x,y);ctx.rotate(Math.max(-.35,Math.min(.45,plane.vy*.045)));ctx.fillStyle='#fff';ctx.strokeStyle='#1456a0';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-25,0);ctx.lineTo(28,-13);ctx.lineTo(8,10);ctx.lineTo(-25,0);ctx.fill();ctx.stroke();ctx.fillStyle='#c7e8ff';ctx.beginPath();ctx.moveTo(-25,0);ctx.lineTo(8,10);ctx.lineTo(0,20);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+function end(){running=false;best=Math.max(best,score);try{localStorage.pfBest=best}catch(e){}document.querySelector('#best').textContent='BEST '+best;document.querySelector('#result').textContent=`You collected ${score} star${score===1?'':'s'}!`;over.classList.remove('hidden')}
+function tick(){requestAnimationFrame(tick);ctx.clearRect(0,0,w,h);
+ // distant scenery
+ ctx.fillStyle='#79c96b';ctx.beginPath();ctx.moveTo(0,h*.72);ctx.quadraticCurveTo(w*.25,h*.53,w*.48,h*.72);ctx.quadraticCurveTo(w*.75,h*.54,w,h*.7);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
+ ctx.fillStyle='#4eae55';for(let i=0;i<7;i++){let x=(i*177-frame*.35)%(w+100);if(x<0)x+=w+100;ctx.beginPath();ctx.moveTo(x,h*.75);ctx.lineTo(x+35,h*.62);ctx.lineTo(x+70,h*.75);ctx.fill()}
+ cloud(w*.12,h*.18,.8);cloud(w*.72,h*.22,.65);
+ if(running){frame++;plane.vy+=.23;plane.y+=plane.vy;
+ if(frame%105===0){let gap= Math.max(155,h*.29), top=90+Math.random()*(h-gap-190);obstacles.push({x:w+45,top,gap,passed:false});stars.push({x:w+45,y:top+gap/2})}
+ obstacles.forEach(o=>{o.x-=3.2;ctx.fillStyle='#64b7e9';ctx.strokeStyle='#2674b5';ctx.lineWidth=4;ctx.fillRect(o.x-22,0,44,o.top);ctx.strokeRect(o.x-22,0,44,o.top);ctx.fillRect(o.x-22,o.top+o.gap,44,h);ctx.strokeRect(o.x-22,o.top+o.gap,44,h);
+ if(!o.passed&&o.x<w*.22){o.passed=true} if(Math.abs(o.x-plane.x)<34&&(plane.y<o.top||plane.y>o.top+o.gap))end()});
+ obstacles=obstacles.filter(o=>o.x>-60);
+ stars.forEach(s=>{s.x-=3.2;ctx.font='28px sans-serif';ctx.fillText('⭐',s.x,s.y);if(!s.hit&&Math.abs(s.x-plane.x)<30&&Math.abs(s.y-plane.y)<32){s.hit=true;score++;document.querySelector('#score').textContent='⭐ '+score}});
+ stars=stars.filter(s=>s.x>-40&&!s.hit);
+ if(plane.y>h-35||plane.y<15)end();
+ }
+ drawPlane(plane?plane.x:w*.22,plane?plane.y:h*.48);
+}
+tick();
+</script></body></html>
