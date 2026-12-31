@@ -42,7 +42,7 @@ function flap(){if(running)plane.vy=-5.7}
 document.querySelector('#play').onclick=launch;document.querySelector('#again').onclick=launch;
 game.addEventListener('pointerdown',e=>{if(running&&e.target.tagName!=='BUTTON')flap()});
 function cloud(x,y,s=1){ctx.fillStyle='white';ctx.beginPath();ctx.arc(x,y,22*s,0,Math.PI*2);ctx.arc(x+25*s,y-12*s,28*s,0,Math.PI*2);ctx.arc(x+53*s,y,20*s,0,Math.PI*2);ctx.fill()}
-function drawPlane(x,y){ctx.save();ctx.translate(x,y);ctx.rotate(Math.max(-.35,Math.min(.45,plane.vy*.045)));ctx.fillStyle='#fff';ctx.strokeStyle='#1456a0';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-25,0);ctx.lineTo(28,-13);ctx.lineTo(8,10);ctx.lineTo(-25,0);ctx.fill();ctx.stroke();ctx.fillStyle='#c7e8ff';ctx.beginPath();ctx.moveTo(-25,0);ctx.lineTo(8,10);ctx.lineTo(0,20);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+function drawPlane(x,y){ctx.save();ctx.translate(x,y);ctx.rotate(Math.max(-.35,Math.min(.45,(plane?.vy||0)*.045)));ctx.fillStyle='#fff';ctx.strokeStyle='#1456a0';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-25,0);ctx.lineTo(28,-13);ctx.lineTo(8,10);ctx.lineTo(-25,0);ctx.fill();ctx.stroke();ctx.fillStyle='#c7e8ff';ctx.beginPath();ctx.moveTo(-25,0);ctx.lineTo(8,10);ctx.lineTo(0,20);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
 function end(){running=false;best=Math.max(best,score);try{localStorage.pfBest=best}catch(e){}document.querySelector('#best').textContent='BEST '+best;document.querySelector('#result').textContent=`You collected ${score} star${score===1?'':'s'}!`;over.classList.remove('hidden')}
 function tick(){requestAnimationFrame(tick);ctx.clearRect(0,0,w,h);
  // distant scenery
